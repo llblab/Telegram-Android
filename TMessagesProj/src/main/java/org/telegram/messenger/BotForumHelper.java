@@ -418,6 +418,26 @@ public class BotForumHelper extends BaseController {
         message.flags |= TLRPC.MESSAGE_FLAG_REPLY;
     }
 
+    private static final String FORWARD_BOT_TOPIC_ID = "fwd_bot_topic_id";
+
+    static void retainForwardTopic(TLRPC.Message message, int topicId) {
+        message.params.put(FORWARD_BOT_TOPIC_ID, Integer.toString(topicId));
+    }
+
+    static int readForwardTopic(TLRPC.Message message) {
+        // Read only the retained outgoing destination, never a reply copied from the source.
+        String saved = message.params == null ? null : message.params.get(FORWARD_BOT_TOPIC_ID);
+        if (saved == null) {
+            return 0;
+        }
+        try {
+            int topicId = Integer.parseInt(saved);
+            return topicId > 1 ? topicId : 0;
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
     static void applyForwardTopic(TLRPC.TL_messages_forwardMessages request, int topicId) {
         if (topicId != 0) {
             request.top_msg_id = topicId;

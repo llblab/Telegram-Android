@@ -2735,6 +2735,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 
                 if (botForumTopicId != 0) {
                     BotForumHelper.setForwardTopicReply(newMsg, botForumTopicId);
+                    BotForumHelper.retainForwardTopic(newMsg, botForumTopicId);
                 } else if (replyToTopMsg != null && suggestionParams == null) {
                     newMsg.reply_to = new TLRPC.TL_messageReplyHeader();
                     newMsg.reply_to.flags |= 16;
@@ -6518,10 +6519,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 TLRPC.TL_messages_forwardMessages reqSend = new TLRPC.TL_messages_forwardMessages();
                 reqSend.to_peer = sendToPeer;
                 reqSend.with_my_score = retryMessageObject.messageOwner.with_my_score;
-                if (replyToTopMsg != null) {
-                    reqSend.top_msg_id = replyToTopMsg.getId();
-                    reqSend.flags |= 512;
-                }
+                final int forwardTopicId = replyToTopMsg != null ? replyToTopMsg.getId()
+                        : DialogObject.isUserDialog(peer) ? BotForumHelper.readForwardTopic(newMsg) : 0;
+                BotForumHelper.applyForwardTopic(reqSend, forwardTopicId);
                 final int savedSourceId;
                 if (params != null && params.containsKey("fwd_id")) {
                     savedSourceId = Utilities.parseInt(params.get("fwd_id"));
