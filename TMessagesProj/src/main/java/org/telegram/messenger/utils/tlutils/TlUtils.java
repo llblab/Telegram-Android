@@ -56,6 +56,19 @@ public class TlUtils {
         return null;
     }
 
+    public static boolean setForwardRetrySource(TLRPC.TL_messages_forwardMessages request, TLRPC.Message outgoing, int savedSourceId) {
+        int sourceId = savedSourceId > 0 ? savedSourceId
+                : outgoing.id > 0 ? outgoing.id
+                : outgoing.fwd_msg_id > 0 ? outgoing.fwd_msg_id
+                : outgoing.fwd_from != null ? outgoing.fwd_from.channel_post : 0;
+        if (sourceId <= 0) {
+            return false;
+        }
+        request.id.add(sourceId);
+        request.random_id.add(outgoing.random_id);
+        return true;
+    }
+
     public static TLRPC.TL_inputReplyToMessage createMessageReplyAddress(TLRPC.TL_messageReplyHeader header) {
         TLRPC.TL_inputReplyToMessage reply = new TLRPC.TL_inputReplyToMessage();
         reply.reply_to_msg_id = header.reply_to_msg_id;

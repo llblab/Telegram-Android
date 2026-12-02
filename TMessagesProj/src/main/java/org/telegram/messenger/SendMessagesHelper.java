@@ -6522,8 +6522,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     reqSend.top_msg_id = replyToTopMsg.getId();
                     reqSend.flags |= 512;
                 }
+                final int savedSourceId;
                 if (params != null && params.containsKey("fwd_id")) {
-                    int fwdId = Utilities.parseInt(params.get("fwd_id"));
+                    savedSourceId = Utilities.parseInt(params.get("fwd_id"));
                     reqSend.drop_author = true;
                     long peerId = Utilities.parseLong(params.get("fwd_peer"));
                     if (peerId < 0) {
@@ -6538,8 +6539,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     } else {
                         reqSend.from_peer = new TLRPC.TL_inputPeerEmpty();
                     }
-                    reqSend.id.add(fwdId);
                 } else {
+                    savedSourceId = 0;
                     reqSend.from_peer = new TLRPC.TL_inputPeerEmpty();
                 }
                 reqSend.silent = newMsg.silent;
@@ -6551,15 +6552,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         reqSend.schedule_repeat_period = scheduleRepeatPeriod;
                     }
                 }
-                reqSend.random_id.add(newMsg.random_id);
-                if (retryMessageObject.getId() >= 0) {
-                    reqSend.id.add(retryMessageObject.getId());
-                } else {
-                    if (retryMessageObject.messageOwner.fwd_msg_id != 0) {
-                        reqSend.id.add(retryMessageObject.messageOwner.fwd_msg_id);
-                    } else if (retryMessageObject.messageOwner.fwd_from != null) {
-                        reqSend.id.add(retryMessageObject.messageOwner.fwd_from.channel_post);
-                    }
+                if (!TlUtils.setForwardRetrySource(reqSend, newMsg, savedSourceId)) {
+                    getMessagesStorage().markMessageAsSendError(newMsg, scheduleDate != 0 ? 1 : 0);
+                    newMsg.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
+                    getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, newMsg.id);
+                    processSentMessage(newMsg.id);
+                    return;
                 }
                 if (payStars > 0) {
                     reqSend.flags |= 2097152;
